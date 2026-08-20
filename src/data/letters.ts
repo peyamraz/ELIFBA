@@ -410,6 +410,47 @@ export const LETTERS: Letter[] = [
   },
 ];
 
+/**
+ * Harflerin harekeli Arapça adları — Arap sesleriyle telaffuz edilirken
+ * bu metinler okunur (أَلِفْ، بَاء، تَاء…).
+ */
+export const AR_NAMES: Record<string, string> = {
+  elif: "أَلِفْ",
+  be: "بَاء",
+  pe: "پَاء",
+  te: "تَاء",
+  se: "ثَاء",
+  cim: "جِيم",
+  "cim-pec": "چِيم",
+  ha: "حَاء",
+  hi: "خَاء",
+  dal: "دَال",
+  zel: "ذَال",
+  ri: "رَاء",
+  ze: "زَاي",
+  je: "ژِه",
+  sin: "سِين",
+  "sin-pec": "شِين",
+  dat: "ضَاد",
+  ti: "طَاء",
+  zi: "ظَاء",
+  ayn: "عَيْن",
+  gayn: "غَيْن",
+  fe: "فَاء",
+  kaf: "قَاف",
+  kef: "كَاف",
+  gef: "گَاف",
+  lam: "لَام",
+  mim: "مِيم",
+  nun: "نُون",
+  vav: "وَاو",
+  he: "هَاء",
+  lamelif: "لَام أَلِف",
+  ye: "يَاء",
+};
+
+export const arNameOf = (id: string): string => AR_NAMES[id] ?? "حَرْف";
+
 export const letterById = (id: string): Letter =>
   LETTERS.find((l) => l.id === id) ?? LETTERS[0];
 

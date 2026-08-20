@@ -1,4 +1,4 @@
-import type { Letter } from "../data/letters";
+import { arNameOf, type Letter } from "../data/letters";
 import {
   CornerFrame,
   IconArrowLeft,
@@ -23,6 +23,8 @@ interface Props {
   onToggleMastered: () => void;
   speak: (key: string, text: string) => void;
   voice: VoiceState;
+  /** ElevenLabs aktifken harf, Arapça adıyla telaffuz edilir */
+  useArabic: boolean;
 }
 
 export default function LetterDetail({
@@ -35,9 +37,14 @@ export default function LetterDetail({
   onToggleMastered,
   speak,
   voice,
+  useArabic,
 }: Props) {
   const letterKey = `letter:${letter.id}`;
   const wordKey = `word:${letter.id}`;
+  const letterSay = useArabic
+    ? `${arNameOf(letter.id)}. ${letter.wordArabic}.`
+    : `${letter.name}. ${letter.wordLatin}.`;
+  const wordSay = useArabic ? letter.wordArabic : letter.wordLatin;
   const isLetterActive = voice.key === letterKey;
   const isWordActive = voice.key === wordKey;
 
@@ -87,7 +94,7 @@ export default function LetterDetail({
           </span>
           <button
             key={letter.id}
-            onClick={() => speak(letterKey, `${letter.name}. ${letter.wordLatin}.`)}
+            onClick={() => speak(letterKey, letterSay)}
             title="Harfi dinle"
             className="animate-pop-in cursor-pointer focus:outline-none"
           >
@@ -128,7 +135,7 @@ export default function LetterDetail({
         {/* kontroller */}
         <div className="mt-6 flex items-center justify-center gap-3 flex-wrap">
           <button
-            onClick={() => speak(letterKey, `${letter.name}. ${letter.wordLatin}.`)}
+            onClick={() => speak(letterKey, letterSay)}
             className={`group inline-flex items-center gap-3 px-6 py-3 font-display font-bold tracking-[0.18em] uppercase text-sm transition-all active:scale-95 ${
               isLetterActive
                 ? "bg-gold-300 text-ink-950 shadow-[0_0_34px_rgba(240,212,136,0.4)]"
@@ -198,7 +205,7 @@ export default function LetterDetail({
             </div>
           </div>
           <button
-            onClick={() => speak(wordKey, letter.wordLatin)}
+            onClick={() => speak(wordKey, wordSay)}
             aria-label={`${letter.wordLatin} kelimesini dinle`}
             className={`p-3 border transition-all active:scale-90 ${
               isWordActive

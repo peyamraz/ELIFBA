@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Letter } from "../data/letters";
+import { arNameOf, type Letter } from "../data/letters";
 import {
   CornerFrame,
   IconArrowLeft,
@@ -28,6 +28,8 @@ interface Props {
   masteredCount: number;
   voice: VoiceState;
   speak: (key: string, text: string) => void;
+  /** ElevenLabs aktifken harfler Arapça adlarıyla telaffuz edilir */
+  useArabic: boolean;
   onMasteredAdd: (ids: string[]) => void;
   onBest: (score: number) => void;
   onExit: () => void;
@@ -76,7 +78,10 @@ export default function Quiz({
   onMasteredAdd,
   onBest,
   onExit,
+  useArabic,
 }: Props) {
+  const sayOf = (l: Letter) =>
+    useArabic ? `${arNameOf(l.id)}. ${l.wordArabic}.` : `${l.name}. ${l.wordLatin}.`;
   const [phase, setPhase] = useState<"intro" | "run" | "done">("intro");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [idx, setIdx] = useState(0);
@@ -111,7 +116,7 @@ export default function Quiz({
   // sesli soru gelince otomatik oku
   useEffect(() => {
     if (phase === "run" && q && q.type === "glyph" && !picked) {
-      speak(`quiz:${idx}`, q.letter.name);
+      speak(`quiz:${idx}`, sayOf(q.letter));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, idx]);
@@ -156,7 +161,8 @@ export default function Quiz({
           </h2>
           <p className="mt-3 text-sm text-ivory-200/65 max-w-md mx-auto leading-relaxed">
             Sorular üç kılıktan gelir: kimi sesiyle, kimi suretiyle, kimi sesi verdiği harfle sorar.
-            Doğru bildiklerin harf haritasında yıldıza dönüşür.
+            Harfler Arapça adlarıyla (أَلِفْ، بَاء…) okunur; doğru bildiklerin harf haritasında
+            yıldıza dönüşür.
           </p>
 
           <div className="mt-6 grid sm:grid-cols-3 gap-2.5 text-left">
@@ -233,7 +239,7 @@ export default function Quiz({
                 {missed.map((l) => (
                   <button
                     key={l.id}
-                    onClick={() => speak(`missed:${l.id}`, `${l.name}. ${l.wordLatin}.`)}
+                    onClick={() => speak(`missed:${l.id}`, sayOf(l))}
                     className="inline-flex items-center gap-2 px-3.5 py-2 border border-mercan-400/35 bg-mercan-500/10 hover:bg-mercan-500/20 hover:border-mercan-400/70 transition-all active:scale-95"
                   >
                     <span className="arabic text-xl text-ivory-100" lang="ar">{l.glyph}</span>
@@ -308,7 +314,7 @@ export default function Quiz({
                 <p className="text-[10px] font-bold tracking-[0.32em] text-iznik-400 uppercase">Dinle &amp; Bul</p>
                 <p className="mt-2 text-sm text-ivory-200/70">Sesi duyulan harfin suretini seç.</p>
                 <button
-                  onClick={() => speak(`quiz:${idx}`, q.letter.name)}
+                  onClick={() => speak(`quiz:${idx}`, sayOf(q.letter))}
                   className="mt-4 inline-flex items-center gap-3 px-6 py-3 border border-gold-500/30 bg-gold-500/10 text-gold-200 hover:bg-gold-500/20 hover:border-gold-500/60 transition-all active:scale-95"
                 >
                   {voice.key === `quiz:${idx}` && voice.status === "playing" ? (

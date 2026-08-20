@@ -52,7 +52,14 @@ export default function SettingsModal({
     if (open) {
       setApiKey(settings.apiKey);
       setVoiceId(settings.voiceId);
-      const base = initialVoices.length ? initialVoices : DEFAULT_VOICES;
+      const base = initialVoices.length
+        ? [
+            ...initialVoices,
+            ...DEFAULT_VOICES.filter(
+              (d) => !initialVoices.some((a) => a.id === d.id)
+            ),
+          ]
+        : DEFAULT_VOICES;
       // kayıtlı ses listede yoksa seçilebilir kalsın
       const withSaved = base.some((v) => v.id === settings.voiceId)
         ? base
@@ -86,9 +93,13 @@ export default function SettingsModal({
         .then((list) => {
           if (!alive) return;
           if (list.length) {
-            const withSaved = list.some((v) => v.id === voiceId)
-              ? list
-              : [{ id: voiceId, name: "Kayıtlı Ses" }, ...list];
+            const merged = [
+              ...list,
+              ...DEFAULT_VOICES.filter((d) => !list.some((a) => a.id === d.id)),
+            ];
+            const withSaved = merged.some((v) => v.id === voiceId)
+              ? merged
+              : [{ id: voiceId, name: "Kayıtlı Ses" }, ...merged];
             setVoices(withSaved);
             setVoicesMsg(`Hesabından ${list.length} ses bulundu.`);
           } else {
@@ -176,7 +187,9 @@ export default function SettingsModal({
                 </button>
               </div>
               <span className="mt-2 block text-[11px] leading-relaxed text-ivory-200/45">
-                Anahtar yalnızca bu tarayıcıda saklanır ve istekler doğrudan{" "}
+                Varsayılan katalog Arapça (Fusha) seslerden oluşur; harfler harekeli
+                Arapça adlarıyla okunur. Anahtar yalnızca bu tarayıcıda saklanır ve
+                istekler doğrudan{" "}
                 <a
                   href="https://elevenlabs.io/app/home"
                   target="_blank"
@@ -208,7 +221,14 @@ export default function SettingsModal({
 
             {/* sınama */}
             <button
-              onClick={() => speak(TEST_KEY, "Elif, be, pe, te. Elifbaya hoş geldin.")}
+              onClick={() =>
+        speak(
+          TEST_KEY,
+          settings.apiKey.trim()
+            ? "أَلِفْ، بَاء، تَاء، ثَاء. أَهْلًا بِكَ فِي الْإِلِفْبَاء."
+            : "Elif, be, pe, te. Elifbaya hoş geldin."
+        )
+      }
               className={`mt-5 w-full inline-flex items-center justify-center gap-3 px-5 py-3 border text-sm font-display font-bold tracking-[0.2em] uppercase transition-all active:scale-[0.98] ${
                 testing
                   ? "border-iznik-400/70 bg-iznik-600/10 text-iznik-200"

@@ -8,17 +8,23 @@ export interface SpeechSettings {
 export interface VoiceOption {
   id: string;
   name: string;
+  /** hesap seslerinde etiketten tespit edilen Arapça işareti */
+  arabic?: boolean;
 }
 
+/**
+ * Varsayılan ses kataloğu: Arapça (Fusha) ElevenLabs sesleri.
+ * Harf adları Arap harfleriyle okunduğu için elifba dersine en uygun tonlar seçildi.
+ */
 export const DEFAULT_VOICES: VoiceOption[] = [
-  { id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel" },
-  { id: "pNInz6obpgDQGcFmaJgB", name: "Adam" },
-  { id: "EXAVITQu4vr4xnSDxMaL", name: "Bella" },
-  { id: "ErXwobaYiN019PkySvjV", name: "Antoni" },
-  { id: "MF3mGyEYCl7XYWbV9V6O", name: "Elli" },
-  { id: "TxGEqnHWrfWFTfGW9XjX", name: "Josh" },
-  { id: "VR6AewLTigWG4xSOukaG", name: "Arnold" },
-  { id: "yoZ06aMxZJJ28mfd3POQ", name: "Sam" },
+  { id: "gMB389pj77Qe5nErWNjd", name: "Sara · Arapça Koç" },
+  { id: "qi4PkV9c01kb869Vh7Su", name: "Asmaa · Fusha" },
+  { id: "xvhpbk8otnNHtT3fjCpr", name: "Omar · Fusha" },
+  { id: "EUojVLG1QfxaqqH4ce6s", name: "Razan · Akademik" },
+  { id: "fkqevZRU7Xj52dY1CTkq", name: "Hicazî · Fusha" },
+  { id: "w4LX7bK479eHGM1k15Em", name: "Habîbe · Hikâye" },
+  { id: "t8atLZaWuCcW6gENDwwa", name: "Eşref · Fusha" },
+  { id: "ML7jGRDg4E9hIl5qEm1Z", name: "Süheyr · Fusha" },
 ];
 
 export const ELEVENLABS_MODEL = "eleven_multilingual_v2";
@@ -130,6 +136,13 @@ export function speakBrowser(text: string): Promise<void> {
   });
 }
 
+const ARABIC_MARK = /arab|فصحى|عرب/i;
+
+function looksArabic(labels?: Record<string, string | undefined> | null): boolean {
+  if (!labels) return false;
+  return Object.values(labels).some((v) => typeof v === "string" && ARABIC_MARK.test(v));
+}
+
 export async function fetchElevenLabsVoices(
   apiKey: string
 ): Promise<VoiceOption[]> {
@@ -138,7 +151,15 @@ export async function fetchElevenLabsVoices(
   });
   if (!res.ok) throw new Error(`Ses listesi alınamadı (${res.status})`);
   const data: {
-    voices?: { voice_id: string; name: string }[];
+    voices?: {
+      voice_id: string;
+      name: string;
+      labels?: Record<string, string | undefined> | null;
+    }[];
   } = await res.json();
-  return (data.voices ?? []).map((v) => ({ id: v.voice_id, name: v.name }));
+  return (data.voices ?? []).map((v) => ({
+    id: v.voice_id,
+    name: v.name,
+    arabic: looksArabic(v.labels),
+  }));
 }

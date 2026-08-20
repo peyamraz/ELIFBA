@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LETTERS, letterIndex } from "./data/letters";
+import { LETTERS, arNameOf, letterIndex, type Letter } from "./data/letters";
 import {
   DEFAULT_VOICES,
   fetchElevenLabsVoices,
@@ -98,12 +98,20 @@ export default function App() {
         .then((list) => {
           if (!alive) return;
           setAccountVoices(list);
-          // kayıtlı ses hesapta yoksa ilk sese geç
-          if (list.length) {
-            setSettings((s) =>
-              list.some((v) => v.id === s.voiceId) ? s : { ...s, voiceId: list[0].id }
-            );
-          }
+          // hesaptaki Arapça etiketli sesi önceliklendir; yoksa Arapça
+          // varsayılan kataloğu koru (geçersizse ilk varsayılana dön)
+          const arabic = list.find((v) => v.arabic);
+          setSettings((s) => {
+            let id = s.voiceId;
+            if (arabic) id = arabic.id;
+            else if (
+              !list.some((v) => v.id === id) &&
+              !DEFAULT_VOICES.some((v) => v.id === id)
+            ) {
+              id = DEFAULT_VOICES[0].id;
+            }
+            return id === s.voiceId ? s : { ...s, voiceId: id };
+          });
         })
         .catch(() => {
           if (alive) setAccountVoices([]);
@@ -116,8 +124,9 @@ export default function App() {
   }, [settings.apiKey]);
 
   const voiceCatalog = accountVoices.length ? accountVoices : DEFAULT_VOICES;
-  const activeVoiceName =
-    voiceCatalog.find((v) => v.id === settings.voiceId)?.name ?? "Özel Ses";
+  const activeVoice =
+    [...voiceCatalog, ...DEFAULT_VOICES].find((v) => v.id === settings.voiceId);
+  const activeVoiceName = activeVoice ? activeVoice.name : "Özel Ses";
 
   /* ---------- toast ---------- */
   const pushToast = useCallback((msg: string, kind: ToastKind = "ok") => {
@@ -170,6 +179,19 @@ export default function App() {
     [settings, pushToast]
   );
 
+  /* ---------- telaffuz metni ----------
+   * ElevenLabs aktifken harf, harekeli Arapça adıyla (أَلِفْ…) ve Arap harfli
+   * örnek kelimeyle okunur; tarayıcı sesinde Türkçe metin kullanılır. */
+  const letterSpeechText = useCallback(
+    (l: Letter) =>
+      settings.apiKey.trim()
+        ? `${arNameOf(l.id)}. ${l.wordArabic}.`
+        : `${l.name}. ${l.wordLatin}.`,
+    [settings.apiKey]
+  );
+
+  const hasEngine = settings.apiKey.trim().length > 0;
+
   /* ---------- harf gezinme ---------- */
   const idx = letterIndex(selectedId);
   const letter = LETTERS[idx];
@@ -204,7 +226,7 @@ export default function App() {
   const pickLetter = (id: string) => {
     setSelectedId(id);
     const l = LETTERS[letterIndex(id)];
-    speak(`letter:${id}`, `${l.name}. ${l.wordLatin}.`);
+    speak(`letter:${id}`, letterSpeechText(l));
   };
 
   const masteredSet = new Set(mastered);
@@ -233,8 +255,6 @@ export default function App() {
     setMastered([]);
     setStats({ best: null });
   };
-
-  const hasEngine = settings.apiKey.trim().length > 0;
 
   return (
     <div className="min-h-screen font-body text-ivory-200">
@@ -306,6 +326,7 @@ export default function App() {
                   className={`w-1.5 h-1.5 rounded-full ${hasEngine ? "bg-gold-400 shadow-[0_0_8px_rgba(240,212,136,0.9)]" : "bg-ink-500"}`}
                 />
                 {hasEngine ? `ElevenLabs · ${activeVoiceName}` : "Tarayıcı Sesi"}
+                {hasEngine && <span className="arabic text-gold-200/80 text-[13px]">ع</span>}
               </button>
 
               <div className="text-gold-400" title={`${mastered.length} / ${LETTERS.length} harf öğrenildi`}>
@@ -344,6 +365,7 @@ export default function App() {
                 onToggleMastered={toggleMastered}
                 speak={speak}
                 voice={voice}
+                useArabic={hasEngine}
               />
               <p className="mt-3 text-center text-[11px] text-ivory-200/40 tracking-wide">
                 Klavye oklarıyla (← →) harfler arasında gezinebilirsin.
@@ -364,6 +386,7 @@ export default function App() {
             masteredCount={mastered.length}
             voice={voice}
             speak={speak}
+            useArabic={hasEngine}
             onMasteredAdd={addMastered}
             onBest={setBest}
             onExit={() => switchView("ders")}
@@ -383,9 +406,9 @@ export default function App() {
               “Rabbi yessir velâ tuassir” — Rabbim kolaylaştır, güçleştirme. Elifba meşkinin kadim duası.
             </p>
             <p className="mt-4 text-[11px] text-ivory-200/40">
-              Seslendirme: <span className="text-gold-300/70">ElevenLabs API</span> — hesap sesleri açılışta
-              otomatik yüklenir; anahtarı ve sesi Ayarlar’dan değiştirebilirsin. Anahtar boş bırakılırsa
-              tarayıcı sesi devrededir. İlerleme bu tarayıcıda saklanır.
+              Seslendirme: <span className="text-gold-300/70">ElevenLabs · Arapça (Fusha) sesler</span> — harfler
+              harekeli Arapça adlarıyla okunur; hesap sesleri açılışta otomatik yüklenir. Anahtarı ve sesi
+              Ayarlar’dan değiştirebilirsin; anahtar boş bırakılırsa tarayıcı sesi devrededir.
             </p>
           </div>
         </div>
