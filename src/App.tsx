@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LETTERS, letterIndex } from "./data/letters";
 import {
   DEFAULT_VOICES,
+  fetchElevenLabsVoices,
   speakBrowser,
   speakElevenLabs,
   stopSpeech,
   type SpeechSettings,
+  type VoiceOption,
 } from "./lib/speech";
 import LetterDetail, { type VoiceState } from "./components/LetterDetail";
 import LetterGrid from "./components/LetterGrid";
@@ -58,7 +60,11 @@ interface Toast {
   kind: ToastKind;
 }
 
-const defaultSettings: SpeechSettings = { apiKey: "", voiceId: DEFAULT_VOICES[0].id };
+// Varsayılan ElevenLabs anahtarı; Ayarlar panelinden değiştirilebilir ya da boş bırakılabilir.
+const defaultSettings: SpeechSettings = {
+  apiKey: "sk_5343b52c452ea1ec10574b4d950bbbc41d2c3d2296cdb037",
+  voiceId: DEFAULT_VOICES[0].id,
+};
 
 export default function App() {
   const [view, setView] = useState<View>("ders");
@@ -77,6 +83,41 @@ export default function App() {
   useEffect(() => save(LS.mastered, mastered), [mastered]);
   useEffect(() => save(LS.stats, stats), [stats]);
   useEffect(() => save(LS.settings, settings), [settings]);
+
+  /* ---------- hesap sesleri ---------- */
+  const [accountVoices, setAccountVoices] = useState<VoiceOption[]>([]);
+  useEffect(() => {
+    const key = settings.apiKey.trim();
+    if (!key) {
+      setAccountVoices([]);
+      return;
+    }
+    let alive = true;
+    const t = window.setTimeout(() => {
+      fetchElevenLabsVoices(key)
+        .then((list) => {
+          if (!alive) return;
+          setAccountVoices(list);
+          // kayıtlı ses hesapta yoksa ilk sese geç
+          if (list.length) {
+            setSettings((s) =>
+              list.some((v) => v.id === s.voiceId) ? s : { ...s, voiceId: list[0].id }
+            );
+          }
+        })
+        .catch(() => {
+          if (alive) setAccountVoices([]);
+        });
+    }, 250);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+  }, [settings.apiKey]);
+
+  const voiceCatalog = accountVoices.length ? accountVoices : DEFAULT_VOICES;
+  const activeVoiceName =
+    voiceCatalog.find((v) => v.id === settings.voiceId)?.name ?? "Özel Ses";
 
   /* ---------- toast ---------- */
   const pushToast = useCallback((msg: string, kind: ToastKind = "ok") => {
@@ -264,7 +305,7 @@ export default function App() {
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${hasEngine ? "bg-gold-400 shadow-[0_0_8px_rgba(240,212,136,0.9)]" : "bg-ink-500"}`}
                 />
-                {hasEngine ? "ElevenLabs" : "Tarayıcı Sesi"}
+                {hasEngine ? `ElevenLabs · ${activeVoiceName}` : "Tarayıcı Sesi"}
               </button>
 
               <div className="text-gold-400" title={`${mastered.length} / ${LETTERS.length} harf öğrenildi`}>
@@ -342,8 +383,9 @@ export default function App() {
               “Rabbi yessir velâ tuassir” — Rabbim kolaylaştır, güçleştirme. Elifba meşkinin kadim duası.
             </p>
             <p className="mt-4 text-[11px] text-ivory-200/40">
-              Seslendirme: <span className="text-gold-300/70">ElevenLabs API</span> — anahtarını Ayarlar’dan ekle;
-              anahtar yoksa tarayıcı sesi devrededir. İlerleme bu tarayıcıda saklanır.
+              Seslendirme: <span className="text-gold-300/70">ElevenLabs API</span> — hesap sesleri açılışta
+              otomatik yüklenir; anahtarı ve sesi Ayarlar’dan değiştirebilirsin. Anahtar boş bırakılırsa
+              tarayıcı sesi devrededir. İlerleme bu tarayıcıda saklanır.
             </p>
           </div>
         </div>
@@ -354,6 +396,7 @@ export default function App() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         settings={settings}
+        initialVoices={accountVoices}
         onSave={setSettings}
         onResetProgress={resetProgress}
         speak={speak}

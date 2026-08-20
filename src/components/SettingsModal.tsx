@@ -20,6 +20,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   settings: SpeechSettings;
+  initialVoices: VoiceOption[];
   onSave: (s: SpeechSettings) => void;
   onResetProgress: () => void;
   speak: (key: string, text: string) => void;
@@ -33,6 +34,7 @@ export default function SettingsModal({
   open,
   onClose,
   settings,
+  initialVoices,
   onSave,
   onResetProgress,
   speak,
@@ -50,11 +52,18 @@ export default function SettingsModal({
     if (open) {
       setApiKey(settings.apiKey);
       setVoiceId(settings.voiceId);
-      setVoices(DEFAULT_VOICES);
-      setVoicesMsg(null);
+      const base = initialVoices.length ? initialVoices : DEFAULT_VOICES;
+      // kayıtlı ses listede yoksa seçilebilir kalsın
+      const withSaved = base.some((v) => v.id === settings.voiceId)
+        ? base
+        : [{ id: settings.voiceId, name: "Kayıtlı Ses" }, ...base];
+      setVoices(withSaved);
+      setVoicesMsg(
+        initialVoices.length ? `Hesabından ${initialVoices.length} ses yüklendi.` : null
+      );
       setConfirmReset(false);
     }
-  }, [open, settings]);
+  }, [open, settings, initialVoices]);
 
   useEffect(() => {
     if (!open) return;
@@ -65,9 +74,11 @@ export default function SettingsModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  // anahtar varsa hesap seslerini çek (yazarken debounce ile)
+  // anahtar değiştiyse ya da uygulama düzeyinde yüklenemediyse hesap seslerini çek
+  const keyEdited = apiKey.trim() !== settings.apiKey;
+  const needFetch = keyEdited || initialVoices.length === 0;
   useEffect(() => {
-    if (!open || !apiKey.trim()) return;
+    if (!open || !apiKey.trim() || !needFetch) return;
     let alive = true;
     const timer = window.setTimeout(() => {
       setVoicesMsg("Sesler yükleniyor…");
@@ -75,7 +86,10 @@ export default function SettingsModal({
         .then((list) => {
           if (!alive) return;
           if (list.length) {
-            setVoices(list);
+            const withSaved = list.some((v) => v.id === voiceId)
+              ? list
+              : [{ id: voiceId, name: "Kayıtlı Ses" }, ...list];
+            setVoices(withSaved);
             setVoicesMsg(`Hesabından ${list.length} ses bulundu.`);
           } else {
             setVoicesMsg("Hesapta ses bulunamadı; varsayılanlar listeleniyor.");
@@ -91,7 +105,7 @@ export default function SettingsModal({
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [open, apiKey]);
+  }, [open, apiKey, needFetch, voiceId]);
 
   if (!open) return null;
 
