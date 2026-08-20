@@ -11,6 +11,7 @@ import {
 } from "./lib/speech";
 import LetterDetail, { type VoiceState } from "./components/LetterDetail";
 import LetterGrid from "./components/LetterGrid";
+import HarekeLab from "./components/HarekeLab";
 import Quiz from "./components/Quiz";
 import SettingsModal from "./components/SettingsModal";
 import {
@@ -52,7 +53,7 @@ const save = (key: string, value: unknown) => {
 
 /* ---------------- tipler ---------------- */
 
-type View = "ders" | "quiz";
+type View = "ders" | "hareke" | "quiz";
 type ToastKind = "ok" | "warn" | "err";
 interface Toast {
   id: number;
@@ -180,13 +181,13 @@ export default function App() {
   );
 
   /* ---------- telaffuz metni ----------
-   * ElevenLabs aktifken harf, harekeli Arapça adıyla (أَلِفْ…) ve Arap harfli
+   * ElevenLabs aktifken harf, harekeli Arapça adıyla (أَلِفْ…) ve harekeli
    * örnek kelimeyle okunur; tarayıcı sesinde Türkçe metin kullanılır. */
   const letterSpeechText = useCallback(
     (l: Letter) =>
       settings.apiKey.trim()
         ? `${arNameOf(l.id)}. ${l.wordArabic}.`
-        : `${l.name}. ${l.wordLatin}.`,
+        : `${l.name}. ${l.wordLatin} — ${l.wordMeaning}.`,
     [settings.apiKey]
   );
 
@@ -209,8 +210,8 @@ export default function App() {
       if (settingsOpen || view !== "ders") return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-      if (e.key === "ArrowRight") goNext();
-      else if (e.key === "ArrowLeft") goPrev();
+      if (e.key === "ArrowRight") goPrev();
+      else if (e.key === "ArrowLeft") goNext();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -256,6 +257,12 @@ export default function App() {
     setStats({ best: null });
   };
 
+  const tabs: { v: View; label: string; icon: React.ReactNode }[] = [
+    { v: "ders", label: "Harfler", icon: <IconBook className="w-4 h-4" /> },
+    { v: "hareke", label: "Harekeler", icon: <IconCheck className="w-4 h-4" /> },
+    { v: "quiz", label: "Alıştırma", icon: <IconStar className="w-4 h-4" /> },
+  ];
+
   return (
     <div className="min-h-screen font-body text-ivory-200">
       <AmbientBackground />
@@ -284,18 +291,13 @@ export default function App() {
                   ELİF-BÂ
                 </span>
                 <span className="block mt-1 text-[9px] font-bold tracking-[0.42em] text-iznik-400/90 uppercase">
-                  Sesli Osmanlı Elifbası
+                  Sesli Kur’an Elifbası
                 </span>
               </span>
             </button>
 
             <nav className="flex items-center gap-1 order-3 w-full sm:order-none sm:w-auto justify-center">
-              {(
-                [
-                  { v: "ders" as View, label: "Harfler", icon: <IconBook className="w-4 h-4" /> },
-                  { v: "quiz" as View, label: "Alıştırma", icon: <IconStar className="w-4 h-4" /> },
-                ]
-              ).map((t) => (
+              {tabs.map((t) => (
                 <button
                   key={t.v}
                   onClick={() => switchView(t.v)}
@@ -352,34 +354,56 @@ export default function App() {
 
       {/* ---------- içerik ---------- */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-16">
-        {view === "ders" ? (
-          <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 items-start">
-            <div className="lg:sticky lg:top-24 animate-fade-up">
-              <LetterDetail
-                letter={letter}
-                index={idx}
-                total={LETTERS.length}
-                isMastered={masteredSet.has(letter.id)}
-                onPrev={goPrev}
-                onNext={goNext}
-                onToggleMastered={toggleMastered}
-                speak={speak}
-                voice={voice}
-                useArabic={hasEngine}
-              />
-              <p className="mt-3 text-center text-[11px] text-ivory-200/40 tracking-wide">
-                Klavye oklarıyla (← →) harfler arasında gezinebilirsin.
+        {view === "ders" && (
+          <>
+            <div className="max-w-3xl mb-8 animate-fade-up">
+              <p className="text-[10px] font-bold tracking-[0.32em] text-gold-400/80 uppercase">
+                Kur’an-ı Kerim’i Okumaya İlk Adım
+              </p>
+              <h1 className="font-display text-3xl sm:text-5xl font-black text-ivory-100 mt-2 leading-tight">
+                Adını ilk iki harfinden alan rehber:{" "}
+                <span className="gold-sheen">Elif ile Bâ</span>
+              </h1>
+              <p className="mt-3 text-sm sm:text-base text-ivory-200/65 leading-relaxed">
+                Elifba, Arap alfabesindeki <span className="text-gold-300 font-semibold">28 harfi</span> ve
+                temel okunuş kurallarını öğreten başlangıç kitabıdır. Her harfin Türkçe okunuşu,
+                mahreci ve dört yazılış biçimi burada; sesiyle, suretiyle, sabırla.
               </p>
             </div>
-            <LetterGrid
-              letters={LETTERS}
-              selectedId={selectedId}
-              mastered={masteredSet}
-              voice={voice}
-              onPick={pickLetter}
-            />
-          </div>
-        ) : (
+            <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8 items-start">
+              <div className="lg:sticky lg:top-24 animate-fade-up">
+                <LetterDetail
+                  letter={letter}
+                  index={idx}
+                  total={LETTERS.length}
+                  isMastered={masteredSet.has(letter.id)}
+                  onPrev={goPrev}
+                  onNext={goNext}
+                  onToggleMastered={toggleMastered}
+                  speak={speak}
+                  voice={voice}
+                  useArabic={hasEngine}
+                />
+                <p className="mt-3 text-center text-[11px] text-ivory-200/40 tracking-wide">
+                  Elifba sağdan sola akar: ← sonraki harf, → önceki harf.
+                </p>
+              </div>
+              <LetterGrid
+                letters={LETTERS}
+                selectedId={selectedId}
+                mastered={masteredSet}
+                voice={voice}
+                onPick={pickLetter}
+              />
+            </div>
+          </>
+        )}
+
+        {view === "hareke" && (
+          <HarekeLab letters={LETTERS} speak={speak} voice={voice} useArabic={hasEngine} />
+        )}
+
+        {view === "quiz" && (
           <Quiz
             letters={LETTERS}
             best={stats.best}
@@ -409,6 +433,26 @@ export default function App() {
               Seslendirme: <span className="text-gold-300/70">ElevenLabs · Arapça (Fusha) sesler</span> — harfler
               harekeli Arapça adlarıyla okunur; hesap sesleri açılışta otomatik yüklenir. Anahtarı ve sesi
               Ayarlar’dan değiştirebilirsin; anahtar boş bırakılırsa tarayıcı sesi devrededir.
+            </p>
+            <p className="mt-3 text-[11px] text-ivory-200/40">
+              İlerlemek için:{" "}
+              <a
+                href="https://kuran.diyanet.gov.tr/elifba/"
+                target="_blank"
+                rel="noreferrer"
+                className="text-iznik-300 underline decoration-iznik-500/40 hover:text-iznik-200"
+              >
+                Diyanet Elifba Sistemi
+              </a>{" "}
+              ·{" "}
+              <a
+                href="https://yenielifba.com/"
+                target="_blank"
+                rel="noreferrer"
+                className="text-iznik-300 underline decoration-iznik-500/40 hover:text-iznik-200"
+              >
+                Yeni ElifBa
+              </a>
             </p>
           </div>
         </div>

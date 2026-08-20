@@ -17,7 +17,7 @@ export default function LetterGrid({ letters, selectedId, mastered, voice, onPic
         <div>
           <p className="text-[10px] font-bold tracking-[0.32em] text-iznik-400 uppercase">Harf Haritası</p>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-ivory-100 mt-1">
-            Otuz İki Harf, <span className="gold-sheen">Otuz İki Kapı</span>
+            Yirmi Sekiz Harf, <span className="gold-sheen">Kur’an’ın Anahtarı</span>
           </h2>
         </div>
         <div className="hidden sm:flex items-center gap-2 text-xs text-ivory-200/50">
@@ -26,7 +26,8 @@ export default function LetterGrid({ letters, selectedId, mastered, voice, onPic
         </div>
       </div>
       <p className="text-sm text-ivory-200/55 mb-5 -mt-2">
-        Bir karta dokun: harf seçilir ve adı seslendirilir. Dinlemek öğrenmenin yarısıdır.
+        Arapçada harfler sağdan sola yazılır ve okunur. Bir karta dokun: harf seçilir ve adı
+        seslendirilir — dinlemek, öğrenmenin yarısıdır.
       </p>
 
       <div className="grid grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -74,7 +75,7 @@ export default function LetterGrid({ letters, selectedId, mastered, voice, onPic
                 <span className={`font-display font-semibold text-[11px] sm:text-xs tracking-wider ${selected ? "text-gold-300" : "text-ivory-200/85"}`}>
                   {l.name}
                 </span>
-                <span className="text-[10px] tracking-wide text-iznik-400/75">{l.sound}</span>
+                <span className="text-[9px] tracking-wide text-iznik-400/75 truncate max-w-[92%] px-1">{l.tag}</span>
                 {active && voice.status === "loading" && (
                   <span className="absolute inset-x-0 bottom-0 h-0.5 bg-ink-700 overflow-hidden">
                     <span className="block h-full w-1/3 bg-gold-400 animate-[shimmer_1s_linear_infinite]" />
